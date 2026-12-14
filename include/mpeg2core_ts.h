@@ -190,6 +190,9 @@ typedef struct mpeg2_ts_context_st{
     int key_flag; // generate random_access_indicator
     int64_t pts;
     int64_t dts;
+    int64_t frame_pts; // pts/dts/RAI snapshot of the frame cached in frame_buffer
+    int64_t frame_dts;
+    int frame_key_flag; // random_access_indicator of the frame cached in frame_buffer
     int pcr_period;
     int pat_period;
     int total_streams;

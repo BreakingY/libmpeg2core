@@ -96,15 +96,23 @@ int mpeg2_ts_media_pack(mpeg2_ts_context *context, mpeg2_pmt *pmt, mpeg2_pmt_str
     }
     if(available_bytes >= ptr_len){
         ts_header.adaptation_field_control = 3; // adaptation(may have stuff, video have PCR) + payload
-        if(context->key_flag){ // random_access_indicator
+        if(mpeg2_is_video(pmt_stream->stream_type) ? context->frame_key_flag : context->key_flag){ // random_access_indicator
             ts_header.adaptation.random_access_indicator = 1;
         }
         if(pcr_flag){
             // PCR
             int64_t pcr;
-            pcr = context->pts;
-            if(context->dts > 0){
-                pcr = context->dts;
+            if(mpeg2_is_video(pmt_stream->stream_type)){
+                pcr = context->frame_pts;
+                if(context->frame_dts > 0){
+                    pcr = context->frame_dts;
+                }
+            }
+            else{
+                pcr = context->pts;
+                if(context->dts > 0){
+                    pcr = context->dts;
+                }
             }
             ts_header.adaptation.PCR_flag = 1;
             ts_header.PCR = (pcr - PCR_DELAY) * 300; // timebase 90kHz -> 27MHz
@@ -131,15 +139,23 @@ int mpeg2_ts_media_pack(mpeg2_ts_context *context, mpeg2_pmt *pmt, mpeg2_pmt_str
             int remaining_bytes = ptr_len - pos;
             if(i == 0){
                 ts_header.payload_unit_start_indicator = 1;
-                if(context->key_flag){ // random_access_indicator
+                if(mpeg2_is_video(pmt_stream->stream_type) ? context->frame_key_flag : context->key_flag){ // random_access_indicator
                     ts_header.adaptation.random_access_indicator = 1;
                 }
                 if(pcr_flag){
                     // PCR
                     int64_t pcr;
-                    pcr = context->pts;
-                    if(context->dts > 0){
-                        pcr = context->dts;
+                    if(mpeg2_is_video(pmt_stream->stream_type)){
+                        pcr = context->frame_pts;
+                        if(context->frame_dts > 0){
+                            pcr = context->frame_dts;
+                        }
+                    }
+                    else{
+                        pcr = context->pts;
+                        if(context->dts > 0){
+                            pcr = context->dts;
+                        }
                     }
                     ts_header.adaptation.PCR_flag = 1;
                     ts_header.PCR = (pcr - PCR_DELAY) * 300; // timebase 90kHz -> 27MHz

@@ -343,8 +343,8 @@ static int mpeg2_ts_muxer_cache_clean(mpeg2_ts_context *context){ // only video
     mpeg2_pes_header pes_header;
     memset(&pes_header, 0, sizeof(mpeg2_pes_header));
     pes_header.PTS_DTS_flags = 3; // 3:pts + dts 2:pts
-    pes_header.pts = context->pts;
-    pes_header.dts = context->dts;
+    pes_header.pts = context->frame_pts;
+    pes_header.dts = context->frame_dts;
     pes_header.stream_id = PES_VIDEO;
     context->pes_buffer_pos_v = mpeg2_pes_packet_pack(pes_header, context->pes_buffer_v, sizeof(context->pes_buffer_v), context->frame_buffer, context->frame_buffer_len);
     if(context->pes_buffer_pos_v < 0){
@@ -679,6 +679,8 @@ static int mpeg2_video_pes_pack(mpeg2_ts_context *context, mpeg2_pes_header pes_
         return -1;
     }
     pes_header.stream_id = PES_VIDEO;
+    pes_header.pts = context->frame_pts;
+    pes_header.dts = context->frame_dts;
     context->pes_buffer_pos_v = mpeg2_pes_packet_pack(pes_header, context->pes_buffer_v, sizeof(context->pes_buffer_v), context->frame_buffer, context->frame_buffer_len);
     if(context->pes_buffer_pos_v < 0){
         return -1;
@@ -777,6 +779,10 @@ int mpeg2_ts_packet_muxer(mpeg2_ts_context *context, int stream_pid, uint8_t *bu
             break;
         case STREAM_TYPE_VIDEO_H264:
             context->pmt_stream_video = *pmt_stream;
+            if(context->frame_buffer_len == 0){ // new frame starts here, snapshot its timestamp
+                context->frame_pts = pts;
+                context->frame_dts = dts;
+            }
             start_code = get_start_code(buffer, len);
             video_nalu_type = buffer[start_code] & 0x1f;
             if(video_nalu_type == H264_NAL_AUD){ // skip AUD
@@ -799,7 +805,6 @@ int mpeg2_ts_packet_muxer(mpeg2_ts_context *context, int stream_pid, uint8_t *bu
                 memcpy(context->frame_buffer + context->frame_buffer_len, buffer, len);
                 context->frame_buffer_len += len; 
                 context->psi_flag = 1;
-                return 0;
             }
             else{ // I/P/B
                 if(video_nalu_type == H264_NAL_IDR){
@@ -822,6 +827,10 @@ int mpeg2_ts_packet_muxer(mpeg2_ts_context *context, int stream_pid, uint8_t *bu
             break;
         case STREAM_TYPE_VIDEO_HEVC:
             context->pmt_stream_video = *pmt_stream;
+            if(context->frame_buffer_len == 0){ // new frame starts here, snapshot its timestamp
+                context->frame_pts = pts;
+                context->frame_dts = dts;
+            }
             start_code = get_start_code(buffer, len);
             video_nalu_type = (buffer[start_code] >> 1) & 0x3f;
             if(video_nalu_type == H265_NAL_AUD){ // skip AUD
@@ -845,7 +854,6 @@ int mpeg2_ts_packet_muxer(mpeg2_ts_context *context, int stream_pid, uint8_t *bu
                 memcpy(context->frame_buffer + context->frame_buffer_len, buffer, len);
                 context->frame_buffer_len += len;
                 context->psi_flag = 1;
-                return 0;
             }
             else{
                 if(video_nalu_type == H265_NAL_IDR_W_RADL || video_nalu_type == H265_NAL_IDR_N_LP || video_nalu_type == H265_NAL_CRA){
@@ -874,6 +882,11 @@ int mpeg2_ts_packet_muxer(mpeg2_ts_context *context, int stream_pid, uint8_t *bu
     }
     if(mpeg2_ts_pack(context, pmt, pmt_stream, type, context->psi_flag) < 0){
         return -1;
+    }
+    if(mpeg2_is_video(type)){ // output of the flushed frame done, snapshot the frame now in frame_buffer
+        context->frame_pts = pts;
+        context->frame_dts = dts;
+        context->frame_key_flag = context->key_flag;
     }
     context->psi_flag = 0;
     context->key_flag = 0;

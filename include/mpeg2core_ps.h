@@ -119,6 +119,8 @@ typedef struct mpeg2_ps_context_st{
     int write_init;
     int64_t pts;
     int64_t dts;
+    int64_t frame_pts; // pts/dts snapshot of the frame cached in frame_buffer
+    int64_t frame_dts;
 
 }mpeg2_ps_context;
 
