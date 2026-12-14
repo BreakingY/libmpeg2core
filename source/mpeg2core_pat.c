@@ -57,6 +57,9 @@ int mpeg2_pat_parse(mpeg2_ts_context *context){
         else{
             program.program_map_pid = pid;
         }
+        if(context->pat.program_array_num >= PAT_PROGARM_MAX){ // bounds check, array capacity is fixed
+            return -1;
+        }
         context->pat.program_array[context->pat.program_array_num++] = program;
         program_payload_start += 4;
     }
@@ -72,6 +75,9 @@ int mpeg2_pat_parse(mpeg2_ts_context *context){
             mpeg2_program program = context->pat.program_array[i];
             uint16_t pmt_pid = program.program_map_pid;
             uint16_t program_number = program.program_number;
+            if(context->pmt_array_num >= PAT_PROGARM_MAX){
+                break;
+            }
             context->pmt_array[context->pmt_array_num].pid = pmt_pid;
             context->pmt_array[context->pmt_array_num].program_number = program_number;
             context->pmt_array_num++;

@@ -21,7 +21,7 @@ int mpeg2_pmt_parse(mpeg2_ts_context *context){
         context->pmt_array[context->current_pmt_idx].version_number = context->section_header.version_number;
     }
     if(context->section_header.version_number != context->pmt_array[context->current_pmt_idx].version_number){ // version has changed
-        memset(&context->pmt_array[context->current_pmt_idx], 0, sizeof(mpeg2_sdt));
+        memset(&context->pmt_array[context->current_pmt_idx], 0, sizeof(mpeg2_pmt));
         context->pmt_array[context->current_pmt_idx].version_number = context->section_header.version_number;
     }
     // If the version has not changed, there is no need to re parse the sdt
@@ -55,6 +55,9 @@ int mpeg2_pmt_parse(mpeg2_ts_context *context){
         pmt_stream.ES_info_length = ((pmt_payload_start[3] & 0x0f) << 8) | pmt_payload_start[4];
         memcpy(pmt_stream.descriptor, pmt_payload_start + 5, pmt_stream.ES_info_length);
         pmt_payload_start += 5 + pmt_stream.ES_info_length;
+        if(pmt.pmt_stream_array_num >= PMT_STREAM_MAX){
+            return -1;
+        }
         pmt.pmt_stream_array[pmt.pmt_stream_array_num++] = pmt_stream;
         
     }

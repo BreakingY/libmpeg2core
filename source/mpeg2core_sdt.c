@@ -52,6 +52,9 @@ int mpeg2_sdt_parse(mpeg2_ts_context *context){
         sdt_info.free_CA_mode = (server_payload_start[3] & 0x10) >> 4;
         sdt_info.descriptor_loop_length = ((server_payload_start[3] & 0x0f) << 8) | server_payload_start[4];
         memcpy(sdt_info.descriptor, server_payload_start + 4, sdt_info.descriptor_loop_length); // TODO:parse descriptor
+        if(context->sdt.sdt_info_array_num >= PAT_PROGARM_MAX){ // bounds check, array capacity is fixed
+            return -1;
+        }
         context->sdt.sdt_info_array[context->sdt.sdt_info_array_num++] = sdt_info;
         server_payload_start += 5 + sdt_info.descriptor_loop_length;
     }

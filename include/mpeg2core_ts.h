@@ -8,8 +8,14 @@
 
 #define SECTION_MAX_BYTES   4096
 #define SECTION_COUNT_MAX   255 
-#define PAT_PROGARM_MAX     512
-#define PMT_STREAM_MAX      256
+// Shrink fixed capacity to reduce mpeg2_ts_context size (~525MB -> ~10MB).
+// Old 512 programs x 256 streams x 4KB descriptor made pmt_array alone ~516MB,
+// far beyond real usage (typically <=10 programs, <=8 streams per program).
+// Restore by switching back to the commented values below.
+// #define PAT_PROGARM_MAX     512
+#define PAT_PROGARM_MAX     32
+// #define PMT_STREAM_MAX      256
+#define PMT_STREAM_MAX      32
 // section header
 typedef struct mpeg2_section_header_st{
     uint8_t table_id;
